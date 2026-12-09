@@ -77,3 +77,4 @@ Write-ups are linked here as they are finished.
 
 - [00: Set-up: repo, naming and lab network](00-setup/README.md)
 - [01: Build the domain](01-ad-foundation/README.md)
+- [02: FSMO roles, sites and Group Policy](02-ad-depth/README.md)

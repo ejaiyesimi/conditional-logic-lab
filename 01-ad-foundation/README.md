@@ -33,6 +33,11 @@ Users and Computers folders are containers, and GPOs can't be linked to containe
 Daily accounts sit in Staff, admin accounts (`adm-` prefix) in Admins and Domain Admins.
 The built-in Administrator is kept for forest-level tasks only.
 
+**UPN suffix:** `conditionallogic.uk` is added to the forest as an alternative UPN suffix, and
+test users sign in as `user@conditionallogic.uk`. `corp.internal` can never be verified in Entra,
+so this lets users keep the same sign-in name on-prem and in the cloud once sync is set up.
+Admin accounts stay on `corp.internal` because they are not synced.
+
 ## Steps
 
 **LON-DC01 (GUI, to see every decision):**
@@ -67,6 +72,17 @@ Test-ADDSDomainControllerInstallation -DomainName corp.internal -InstallDns -Cre
 Install-ADDSDomainController -DomainName corp.internal -InstallDns -Credential $cred
 ```
 `Install-ADDSForest` creates a forest. `Install-ADDSDomainController` adds to one and needs Domain Admin credentials.
+
+**UPN suffix:**
+1. Active Directory Domains and Trusts > right-click the top node (the forest, not the domain) > Properties > UPN Suffixes > added `conditionallogic.uk`.
+2. ADUC > test user > Account tab > changed the suffix in the logon name drop-down.
+3. Signed in to LON-CL01 with the new name and checked it with `whoami /upn`.
+
+PowerShell equivalent:
+```powershell
+Get-ADForest | Set-ADForest -UPNSuffixes @{Add="conditionallogic.uk"}
+Set-ADUser emmanuel -UserPrincipalName "emmanuel@conditionallogic.uk"
+```
 
 ## Troubleshooting
 
@@ -147,6 +163,24 @@ PS> nltest /dsgetdc:corp.internal    (from LON-CL01)
       Address: \\10.10.50.10
         Flags: PDC GC DS LDAP KDC TIMESERV GTIMESERV WRITABLE DNS_DC DNS_DOMAIN
                DNS_FOREST CLOSE_SITE FULL_SECRET WS DS_8 DS_9 DS_10 KEYLIST DS_13
+```
+
+DC locator SRV records. The domain-wide query returns both DCs, and the site-specific query
+returns only the DC in the client's own site:
+```
+> nslookup -type=SRV _ldap._tcp.dc._msdcs.corp.internal
+svr hostname   = lon-dc01.corp.internal   (priority 0, weight 100, port 389)
+svr hostname   = cov-dc01.corp.internal   (priority 0, weight 100, port 389)
+
+> nslookup -type=SRV _ldap._tcp.London._sites.dc._msdcs.corp.internal
+svr hostname   = lon-dc01.corp.internal   (priority 0, weight 100, port 389)
+```
+`Server: UnKnown` in nslookup output only means there is no reverse lookup zone for the DNS
+server's address. It is not an error.
+
+```
+> whoami /upn
+emmanuel@conditionallogic.uk
 ```
 
 Replication was also proven with a real change: a user created on COV-DC01 appeared on
