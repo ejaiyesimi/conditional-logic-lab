@@ -4,7 +4,7 @@ A hands-on home lab covering Microsoft identity end to end: on-prem Active Direc
 hybrid sync to Entra ID, Conditional Access, passwordless sign-in, privileged access,
 identity governance and identity as code.
 
-Each week ends with a write-up in this repo: the goal, the design, the steps, what broke,
+Each stage ends with a write-up in this repo: the goal, the design, the steps, troubleshooting,
 the evidence, and what I would do differently in production.
 
 > This is a personal lab. It contains no real company data, no production tenant details
@@ -27,7 +27,8 @@ the evidence, and what I would do differently in production.
 
 ![Lab topology](diagrams/lab-topology.png)
 
-Proxmox VE on a single Dell OptiPlex, with pfSense handling routing and firewalling.
+Proxmox VE on a single Dell OptiPlex. pfSense runs as a VM on the same host and handles
+routing and firewalling.
 Each AD site has its own VLAN, and only AD traffic is allowed between them.
 
 | Host | Role | Site | Network |
@@ -43,14 +44,18 @@ Hosts are named `SITE-ROLE##`.
 | Name | Used for |
 |---|---|
 | corp.internal (NetBIOS: CORP) | AD forest |
-| conditionallogic.co.uk | Main Entra tenant, user UPN suffix, portfolio site |
-| conditionallogic.uk | Partner tenant for B2B and cross-tenant sync |
+| conditionallogic.uk | Lab Entra tenant and user UPN suffix |
+| A second `onmicrosoft.com` tenant | Partner tenant for B2B and cross-tenant sync |
 | pki.conditionallogic.uk | Public HTTP location for certificate revocation lists |
 
 **Why corp.internal:** I built the forest before buying the domains. `.internal` is reserved
 by ICANN for private use, so it will never clash with a public domain. Users get
-conditionallogic.co.uk as an additional UPN suffix, which is what Entra needs for sync.
+conditionallogic.uk as an additional UPN suffix, which is what Entra needs for sync.
 For a new production forest I would use a subdomain of a domain the organisation owns.
+
+**Why the lab has its own domain:** the lab tenant is for testing and breaking things, and its
+design is published here. Production identity lives on a separate domain and tenant, and none
+of its configuration is documented in this repo.
 
 ## Repo layout
 
@@ -69,3 +74,6 @@ For a new production forest I would use a subdomain of a domain the organisation
 ## Progress
 
 Write-ups are linked here as they are finished.
+
+- [00: Set-up: repo, naming and lab network](00-setup/README.md)
+- [01: Build the domain](01-ad-foundation/README.md)
